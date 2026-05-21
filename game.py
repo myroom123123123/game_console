@@ -101,3 +101,53 @@ class Board:
 
     def all_ships_sunk(self) -> bool:
         return all(ship.is_sunk() for ship in self.ships)
+
+
+class BoardBuilder:
+    """Builder для поетапного створення та заповнення поля"""
+    def __init__(self):
+        self._size = 10
+        self._ships_to_place: List[int] = []  # розміри кораблів
+        self._ships: List[List[Tuple[int, int]]] = []  # згенеровані координати
+
+    def set_size(self, size: int) -> BoardBuilder:
+        self._size = size
+        return self
+
+    def add_ship(self, size: int) -> BoardBuilder:
+        self._ships_to_place.append(size)
+        return self
+
+    def validate(self) -> BoardBuilder:
+        """Перевіряє можливість розміщення всіх кораблів"""
+        total_cells = sum(self._ships_to_place)
+        max_cells = self._size * self._size
+        if total_cells > max_cells:
+            raise ValueError("Too many ships for board size")
+        return self
+
+    def build(self) -> Board:
+        """Створює поле та розставляє кораблі випадковим чином"""
+        board = Board(self._size)
+        all_coordinates: List[List[Tuple[int, int]]] = []
+
+        for ship_size in self._ships_to_place:
+            placed = False
+            attempts = 1000
+            while not placed and attempts > 0:
+                orientation = random.choice(['H', 'V'])
+                if orientation == 'H':
+                    x = random.randint(0, self._size - ship_size)
+                    y = random.randint(0, self._size - 1)
+                    coords = [(x + i, y) for i in range(ship_size)]
+                else:
+                    x = random.randint(0, self._size - 1)
+                    y = random.randint(0, self._size - ship_size)
+                    coords = [(x, y + i) for i in range(ship_size)]
+
+                if board.place_ship(coords):
+                    placed = True
+                attempts -= 1
+
+            if not placed:
+                raise RuntimeError(f"Could not place ship of size {ship_size}")
